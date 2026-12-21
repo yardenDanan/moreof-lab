@@ -2,7 +2,9 @@
 
 ## Resume here
 
-The charter and first assignment are written. No implementation, deployment, unattended worker or experiment has been verified. No results exist in this checkout. The next task is [YT-001](../research/YT-001.md). Start by tracing a positive exposure claim and a negative feedback claim to their original methods and data. Record which outcomes actually measure Home.
+The [first evidence review](../research/YT-001-results.md) and [offline analysis](../research/replication/README.md) are complete. A strong average change coexists with frequent increases in controls. Next verify the source labels, quantify control variation and repeat with alternative inclusion thresholds. Preserve separate Home and Up Next metrics. No live YouTube activity.
+
+The dedicated free account and empty D1 database were created. No dashboard, authentication policy or scheduler is deployed. Codex discovery and rate-limit reads worked locally. Next infrastructure milestone is a private read-only phone view of one evidence record, with public and preview access denied. See [source reviews](REUSE.md). Budget figures remain proposals.
 
 ## Decisions and rationale
 

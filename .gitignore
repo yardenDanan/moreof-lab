@@ -13,3 +13,7 @@ dist/
 private/
 artifacts/
 playwright/.auth/
+__pycache__/
+*.pyc
+survey_data.csv
+dat_recommendations_02.csv
