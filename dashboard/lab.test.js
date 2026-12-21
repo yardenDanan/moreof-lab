@@ -1,0 +1,160 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { generateKeyPair, exportJWK, SignJWT } from "jose";
+import { chromium } from "playwright";
+const origin = "https://lab.example",
+  issuer = "https://auth.example",
+  owner = "owner@example.org";
+await test("Private lab, isolated D1 and responsive controls", async (t) => {
+  const { privateKey, publicKey } = await generateKeyPair("RS256");
+  const jwk = { ...(await exportJWK(publicKey)), kid: "test", alg: "RS256" };
+  const sign = (email, aud = "lab") =>
+    new SignJWT({ email })
+      .setProtectedHeader({ alg: "RS256", kid: "test" })
+      .setAudience(aud)
+      .setSubject("tester")
+      .setIssuer(issuer)
+      .setExpirationTime("10m")
+      .sign(privateKey);
+  const mf = new Miniflare(
+    convertV4MiniflareOptions({
+      workers: [
+        {
+          name: "test",
+          modules: true,
+          scriptPath: ".cloudflare/output/v1/workers/default/bundle/index.js",
+          compatibilityDate: "2026-12-17",
+          bindings: {
+            ACCESS_ISSUER: issuer,
+            ACCESS_AUD: "lab",
+            OWNER_EMAIL: owner,
+          },
+          d1Databases: ["DB"],
+          outboundService: (req) =>
+            req.url === issuer + "/cdn-cgi/access/certs"
+              ? Response.json({ keys: [jwk] })
+              : new Response(null, { status: 404 }),
+        },
+      ],
+    }),
+  );
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database("DB");
+  await db.exec(
+    readFileSync("dashboard/schema.sql", "utf8").replaceAll("\n", " "),
+  );
+  const header = "cf-access-jwt-assertion";
+  const token = await sign(owner);
+  const get = (jwt) =>
+    mf.dispatchFetch(origin + "/api/state", { headers: { [header]: jwt } });
+  for (const invalid of [
+    "",
+    await sign("other@example.org"),
+    await sign(owner, "another"),
+  ]) {
+    assert.equal((await get(invalid)).status, 403);
+  }
+  assert.equal((await get(token)).status, 200);
+  const post = (action, source = origin) =>
+    mf.dispatchFetch(origin + "/api/state", {
+      method: "POST",
+      headers: {
+        "content-length": String(JSON.stringify(action).length),
+        origin: source,
+        [header]: token,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(action),
+    });
+  assert.equal(
+    (
+      await post(
+        { revision: 0, type: "toggle", id: "labels" },
+        "https://other.example",
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await post({
+        revision: 0,
+        type: "budget",
+        minutes: -1,
+        runs: 1,
+        reserve: 20,
+      })
+    ).status,
+    400,
+  );
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const p = await browser.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(4000);
+  await p.route("**/*", async (route) => {
+    const req = route.request();
+    if (new URL(req.url()).origin !== origin) {
+      await route.abort();
+      return;
+    }
+    const r =
+      req.method() === "POST"
+        ? await post(req.postDataJSON(), req.headers().origin)
+        : await mf.dispatchFetch(req.url(), { headers: { [header]: token } });
+    await route.fulfill({
+      status: r.status,
+      headers: Object.fromEntries(r.headers),
+      body: await r.text(),
+    });
+  });
+  await p.goto(origin);
+  await p.locator("canvas").waitFor();
+  for (const width of [1366, 390, 320]) {
+    await p.setViewportSize({ width, height: 850 });
+    await p.evaluate(() => document.fonts.ready);
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
+  await p.locator("select").selectOption("1");
+  await p.getByText("View data").click();
+  await p
+    .locator("dialog")
+    .getByText("493 participants", { exact: false })
+    .waitFor();
+  await p.keyboard.press("Escape");
+  await p.getByRole("button", { name: "Add task", exact: true }).click();
+  await p.locator("dialog input").fill("Check <b>escaping</b>");
+  await p.locator("dialog button.primary").click();
+  await p.locator("dialog").waitFor({ state: "hidden" });
+  await p.getByRole("link", { name: "Queue", exact: true }).click();
+  await p.locator(".task").getByText("Check <b>escaping</b>").waitFor();
+  await p.locator(".raise").last().click();
+  await p.locator(".task").first().getByText("Check <b>escaping</b>").waitFor();
+  await p.locator(".tick").first().click();
+  await p.locator(".done").waitFor();
+  await p.locator(".done .tick").click();
+  await p.locator(".done").waitFor({ state: "detached" });
+  await p.getByRole("link", { name: "Operations", exact: true }).click();
+  await p.locator(".wide").click();
+  await p.locator("[name=minutes]").fill("35");
+  await p.getByText("Save limits").click();
+  await p.getByText("35 min", { exact: true }).waitFor();
+  await p.reload();
+  await p.getByText("35 min", { exact: true }).waitFor();
+  assert.equal(
+    (await post({ revision: 0, type: "toggle", id: "labels" })).status,
+    409,
+  );
+  const saved = await (await get(token)).json();
+  assert.equal(saved.revision, 5);
+  assert.equal(saved.budget.minutes, 35);
+  assert.equal(saved.tasks[0].done, false);
+  assert.deepEqual(errors, []);
+});

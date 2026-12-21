@@ -4,7 +4,9 @@
 
 The [first evidence review](../research/YT-001-results.md) and [offline analysis](../research/replication/README.md) are complete. A strong average change coexists with frequent increases in controls. Next verify the source labels, quantify control variation and repeat with alternative inclusion thresholds. Preserve separate Home and Up Next metrics. No live YouTube activity.
 
-The dedicated free account and empty D1 database were created. No dashboard, authentication policy or scheduler is deployed. Codex discovery and rate-limit reads worked locally. Next infrastructure milestone is a private read-only phone view of one evidence record, with public and preview access denied. See [source reviews](REUSE.md). Budget figures remain proposals.
+The private dashboard is deployed on Workers. Cloudflare Access checks account membership for all traffic. The Worker also validates the application JWT and exact owner email. Previews are disabled. Verified signed-out redirects, owner sign-in and D1 persistence across reload. [Dashboard operations](../dashboard/README.md) explains local testing and rollback. The UI includes study comparisons, source links, a task queue and stored budget settings.
+
+The Research Lead remains offline. No execution is scheduled. Codex discovery and rate-limit reads worked locally. Next build a tightly scoped outbound Mac worker connection with separate machine identity. Do not grant the runner access to owner credentials. Prove cancellation, crash recovery, stale heartbeat and quota enforcement before enabling any schedule. See [source reviews](REUSE.md).
 
 ## Decisions and rationale
 

@@ -20,3 +20,7 @@ Inspect actual source and tests at a recorded revision. Check license and attrib
 ## Leave a usable handoff
 
 Update docs/STATE.md after milestones with verified changes, failed approaches, decision rationale, open risks and the next executable task. Link evidence and versioned definitions. Put operational details in private storage. Keep proposed defaults distinct from active settings. Report checks run and remaining gaps. A fresh session should be able to resume without the conversations.
+
+## Dashboard standard
+
+Prioritize exceptions, decisions and research outcomes. Give operational information an action and put methodology one level deeper. Prefer appropriate visuals with precise accessible values on demand. Distinguish evidence from assumptions, future configuration from active enforcement and stale telemetry from measured zero. Test narrow phones, keyboard controls and persistence across reloads. Never populate operations with simulated activity in production.
