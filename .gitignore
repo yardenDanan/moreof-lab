@@ -1,0 +1,15 @@
+.DS_Store
+.env*
+!.env.example
+.dev.vars*
+.wrangler/
+node_modules/
+dist/
+*.sqlite*
+*.db
+*.log
+*.pem
+*.key
+private/
+artifacts/
+playwright/.auth/

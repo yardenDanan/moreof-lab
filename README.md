@@ -1,0 +1,17 @@
+# MoreOf Lab
+
+*More of what matters. Less of what doesn't.*
+
+Can people steer the mix of recommendations they receive in the apps they already use? MoreOf Lab investigates that question, starting with YouTube Home.
+
+Imagine someone wants more history and less sports. Success means their original recommendations move toward that mix, beyond normal variation, and the effect survives ordinary use. A locally hidden post tells us little about tomorrow's recommendations. Precise percentage control, transfer to another device and commercial viability remain open questions.
+
+## Start here
+
+- [Project state and decisions](docs/STATE.md) tracks progress and what to do next.
+- [YouTube Home research brief](research/YT-001.md) defines the first assignment.
+- [Lab design](docs/DESIGN.md) separates the research system from a possible future product.
+- [Reuse registry](docs/REUSE.md) records what to investigate before building.
+- [Agent instructions](AGENTS.md) govern every contribution.
+
+This is a research project in its documentation phase. There is no running service or live experiment yet.

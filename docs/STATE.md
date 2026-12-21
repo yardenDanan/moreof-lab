@@ -1,0 +1,30 @@
+# Project state · 2026-12-21
+
+## Resume here
+
+The charter and first assignment are written. No implementation, deployment, unattended worker or experiment has been verified. No results exist in this checkout. The next task is [YT-001](../research/YT-001.md). Start by tracing a positive exposure claim and a negative feedback claim to their original methods and data. Record which outcomes actually measure Home.
+
+## Decisions and rationale
+
+| Decision | Why it matters |
+| --- | --- |
+| MoreOf, public source from day one, personal GitHub namespace, repository moreof-lab | Enable scrutiny and reproducibility while retaining control over private findings. An organization can wait. |
+| Dedicated MoreOf Cloudflare account under the existing login | Isolate resources and quotas. Leave default and unrelated accounts alone. |
+| Cloudflare-first dashboard with local Mac execution | Keep results and controls available on a phone while compute sleeps. Minimize recurring costs. |
+| One event-driven Research Lead | A week of observation should consume model time only when judgment is useful. |
+| YouTube Home first | Narrow the outcome enough to compare evidence. Keep cross-platform questions visible without building multiple integrations. |
+| Preserve native use across devices | A browser-only improvement cannot establish account-level impact. Family use is a possible later market. No child study is planned. |
+
+Earlier local-only dashboard, paid VPS and paid API suggestions were superseded. Example schedules, quotas, target percentages, experiment durations and charts were illustrative. No technology shortlist is binding.
+
+## Delivery sequence
+
+1. Establish public repository hygiene, choose a source license and review dependencies. Keep the checkout free of private material. Verify target ownership before publishing.
+2. Produce the first evidence comparison and reuse review. Use real evidence records to design the smallest useful dashboard.
+3. Ship an authenticated phone view backed by durable private storage. Verify unauthenticated denial, offline-worker visibility and retrieval of a finding after restart.
+4. Run one bounded research job end to end. Verify duplicate delivery, crash recovery, budget exhaustion, unknown quota, cancellation, offline stop and rollback before enabling a schedule.
+5. Validate observation and classification offline. Decide whether a permitted baseline is justified. Defer interventions until measurement and experimental design pass review against the research brief.
+
+## Decisions still open
+
+Select a project license before granting reuse rights. Set an actual daily allocation and reserve before unattended runs. Confirm identity protection and free-tier constraints in the target environment before deployment. Define a minimum useful change and duration using baseline uncertainty before testing influence. None blocks the evidence review.
