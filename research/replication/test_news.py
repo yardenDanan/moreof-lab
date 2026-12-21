@@ -42,3 +42,42 @@ class NewsAnalysis(unittest.TestCase):
             path.write_text("visaId,intervention")
             with self.assertRaises(ValueError):
                 verified(path)
+
+class Checks(unittest.TestCase):
+    def test_percentiles_and_overlap(self):
+        from checks import measures
+        groups = {(s, arm): [(0, i+shift, 1) for i in range(11)]
+                  for s in ('h', 'u') for arm,shift in [('control',0),('background',10)]}
+        result = measures(groups)
+        self.assertEqual(result['noise']['Control P90'],9)
+        self.assertEqual(result['overlap']['Viewing'],100)
+        self.assertEqual(result['persistence']['h week after'],0)
+
+    def test_threshold(self):
+        rows = ''.join(f"a,{p},1,h,Y\n" for p in ("PRE","MID","POST"))
+        _,_,groups = aggregate(io.StringIO("visaId,intervention\na,control\n"),
+                     io.StringIO("visaId,intervention_stage,day,source,news\n"+rows),2)
+        self.assertFalse(groups)
+
+
+class Baseline(unittest.TestCase):
+    def test_missing_slots_are_not_negative_labels(self):
+        from baseline import score
+        target = dict(history=30, sports=10, other=60)
+        session = ['history']*2 + ['sports'] + ['other']*5 + ['unknown']*2
+        summary = score([session], target, 10)
+        self.assertEqual((summary['best_pp'], summary['worst_pp']), (0, 20))
+        with self.assertRaises(ValueError):
+            score([session[:-1]], target, 10)
+
+    def test_bounds_match_exhaustive_assignments(self):
+        from baseline import score
+        from itertools import product
+        target = dict(history=30, sports=10, other=60)
+        sessions = [['history','sports'], ['unknown','unknown']]
+        result = score(sessions, target, 2)
+        distances = []
+        for a,b in product(target, repeat=2):
+            labels = sessions[0]+[a,b]
+            distances.append(sum(abs(labels.count(k)*25-v) for k,v in target.items()) / 2)
+        self.assertEqual((result['best_pp'], result['worst_pp']), (min(distances),max(distances)))

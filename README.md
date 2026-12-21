@@ -14,4 +14,4 @@ Imagine someone wants more history and less sports. Success means their original
 - [Reuse registry](docs/REUSE.md) records what to investigate before building.
 - [Agent instructions](AGENTS.md) govern every contribution.
 
-The first [evidence review](research/YT-001-results.md) and [offline analysis](research/replication/README.md) are available. The [private dashboard](dashboard/README.md) supports interactive analysis, research priorities and proposed limits. Live experiments and unattended execution remain disabled.
+The first [evidence review](research/YT-001-results.md) and [offline analysis](research/replication/README.md) are available. The [private dashboard](dashboard/README.md) supports interactive analysis, research priorities and execution limits. A [local Research Lead](runner/README.md) can review a bounded set of offline aggregates. Live experiments and recurring execution remain disabled.

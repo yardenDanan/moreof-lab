@@ -2,11 +2,11 @@
 
 ## Resume here
 
-The [first evidence review](../research/YT-001-results.md) and [offline analysis](../research/replication/README.md) are complete. A strong average change coexists with frequent increases in controls. Next verify the source labels, quantify control variation and repeat with alternative inclusion thresholds. Preserve separate Home and Up Next metrics. No live YouTube activity.
+The [evidence review](../research/YT-001-results.md) and [participant-level checks](../research/replication/README.md) cover control variation, threshold sensitivity and one follow-up week. No live YouTube activity. Next look for an authoritative h/u codebook, then verify reuse rights for independent classification labels and test the [baseline rehearsal](../research/baseline.md). Do not generalize across topics or to one personal account.
 
-The private dashboard is deployed on Workers. Cloudflare Access checks account membership for all traffic. The Worker also validates the application JWT and exact owner email. Previews are disabled. Verified signed-out redirects, owner sign-in and D1 persistence across reload. [Dashboard operations](../dashboard/README.md) explains local testing and rollback. The UI includes study comparisons, source links, a task queue and stored budget settings.
+The [private dashboard](../dashboard/README.md) and separate machine relay are deployed. Cloudflare Access and exact owner JWT checks protect the dashboard. Verified anonymous redirect, invalid machine key rejection, unknown allowance refusal and saved reviews after reload. The relay requires its own credential. Default Python HTTP requests failed upstream, so the client identifies itself as MoreOf Lab. Deployment and account details stay outside Git.
 
-The Research Lead remains offline. No execution is scheduled. Codex discovery and rate-limit reads worked locally. Next build a tightly scoped outbound Mac worker connection with separate machine identity. Do not grant the runner access to owner credentials. Prove cancellation, crash recovery, stale heartbeat and quota enforcement before enabling any schedule. See [source reviews](REUSE.md).
+The [Mac worker](../runner/README.md) completed a finite three-review batch against precomputed aggregates. The first question was fixed. Later questions were chosen by the model from a restricted list. Dispatch is paused. No recurring schedule, open-ended research or browser collection is enabled. The queue is for human planning. Live shutdown under network partition and Mac sleep remains to be verified before recurring use. Test coverage includes local orphan cleanup, timeout, cancellation, expired claims, duplicate completion, budget and quota denial, responsive controls and private state. Upstream suites were inspected selectively and local behavior was tested independently.
 
 ## Decisions and rationale
 
@@ -31,4 +31,4 @@ Earlier local-only dashboard, paid VPS and paid API suggestions were superseded.
 
 ## Decisions still open
 
-Select a project license before granting reuse rights. Set an actual daily allocation and reserve before unattended runs. Confirm identity protection and free-tier constraints in the target environment before deployment. Define a minimum useful change and duration using baseline uncertainty before testing influence. None blocks the evidence review.
+Select a project license before granting reuse rights. Set an actual daily allocation and reserve before unattended runs. Recheck free-tier consumption before increasing polling or scheduling. Define a minimum useful change and duration using baseline uncertainty before testing influence. None blocks the evidence review.

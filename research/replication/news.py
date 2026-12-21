@@ -24,7 +24,7 @@ def verified(path):
     return path.open(encoding="utf-8", newline="")
 
 
-def aggregate(survey, recommendations):
+def aggregate(survey, recommendations, minimum=1):
     arms = {}
     for row in csv.DictReader(survey):
         person, arm = row["visaId"], row["intervention"]
@@ -52,10 +52,10 @@ def aggregate(survey, recommendations):
         if phase != "PRE":
             continue
         cells = [counts.get((person, surface, p)) for p in PHASES]
-        if all(cells):
+        if all(c and c[1] >= minimum for c in cells):
             shares = tuple(100 * yes / n for yes, n in cells)
             groups[surface, arms[person]].append(shares)
-            if surface != "all" and all((person, other, p) in counts
+            if surface != "all" and all(counts.get((person, other, p), (0, 0))[1] >= minimum
                                         for other in ("h", "u") for p in PHASES):
                 groups["paired-" + surface, arms[person]].append(shares)
     return totals, Counter(arms.values()), groups

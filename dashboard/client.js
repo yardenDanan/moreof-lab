@@ -1,3 +1,4 @@
+import { limits, titles } from "./dispatch.js";
 import {
   Chart,
   LineController,
@@ -161,7 +162,7 @@ function dialog(title, body) {
   modal.querySelector("input")?.focus();
 }
 async function request(change) {
-  if (busy) {
+  if (busy && change?.type !== "stop") {
     return;
   }
   busy = true;
@@ -180,6 +181,15 @@ async function request(change) {
       location.reload();
       return;
     }
+    if (r.status === 409 && change?.type === "stop") {
+      busy = false;
+      if (!change.retry) {
+        await request({ type: "stop", retry: true });
+        return;
+      }
+      notify("Stop unconfirmed. Retry immediately.");
+      return;
+    }
     if (r.status === 409) {
       modal.close();
       notify("Queue changed on another device. Review and retry.");
@@ -187,7 +197,11 @@ async function request(change) {
     } else if (!r.ok) {
       throw Error("Could not save. Check the values and retry.");
     } else {
-      state = await r.json();
+      const incoming = await r.json();
+      if (state && incoming.revision < state.revision) {
+        return;
+      }
+      state = incoming;
       if (change) {
         modal.close();
         notify("Changes saved");
@@ -303,12 +317,78 @@ function queue(compact = false) {
  ${tasks(compact ? pending.slice(0, 3) : pending)}
  ${compact ? '<a class="link more" href="#Queue">Manage queue ' + icon(ArrowRight, 15) + "</a>" : done.length ? "<h3>Completed</h3>" + tasks(done) : ""}</article>`;
 }
+function active() {
+  return state.active && state.active.until > Date.now();
+}
 function ops() {
-  const b = state.budget;
-  return `<article class="card ops"><div class="row"><h2>Research Lead</h2><span class="pill">Paused</span></div>
- <p class="row"><span>${icon(Monitor)} Mac worker</span><strong>Offline</strong></p>
- <p class="row"><span>${icon(Clock3)} Daily limit</span><strong>${b ? b.minutes + " min" : "Not set"}</strong></p>
- ${button("budget", icon(SlidersHorizontal, 16) + (b ? "Edit limits" : "Set budget"), "wide")}</article>`;
+  const b = state.budget,
+    stop = state.mode === "stopped",
+    paused = state.mode === "paused",
+    stale = state.active && !active();
+  return `<article class="card ops"><div class="row"><h2>Research Lead</h2><span class="pill">${stop ? "Stopped" : stale ? "Lease expired" : paused ? "Paused" : active() ? "Running" : "Idle"}</span></div>
+ <p class="row"><span>${icon(Monitor)} Mac worker</span><strong>${active() ? "Connected" : stale ? "Stale" : "Offline"}</strong></p>
+ ${active() ? `<p>${titles[state.active.topic]}</p>` : ""}
+ ${stop ? `<p>${state.active ? "Stop requested · " + (stale ? "lease expired, no acknowledgement" : "waiting for acknowledgement") : "New runs locked"}</p>` : ""}
+ <p class="row"><span>${icon(Clock3)} Saved limit</span><strong>${b ? b.minutes + " min" : "Not set"}</strong></p>
+ ${button("budget", icon(SlidersHorizontal, 16) + (b ? "Edit limits" : "Set budget"), "wide")}
+ <div class="controls">${stop ? (active() ? "" : button("clear", "Clear stop and pause")) : button(paused ? "resume" : "pause", paused ? "Resume dispatch" : "Pause new runs") + button("stop", "Emergency stop", "danger")}</div>
+ </article>`;
+}
+function bars(values, unit) {
+  const data = Object.values(values);
+  const max = Math.max(1, ...data, -3 * Math.min(...data));
+  return Object.entries(values)
+    .map(
+      ([k, v]) =>
+        `<div class="measure"><span>${safe(k)}</span><div><i style="width:${(Math.abs(v) / max) * 75}%;${v < 0 ? "right:75%;background:#bf6529" : "left:25%"}"></i></div><strong>${v}${unit}</strong></div>`,
+    )
+    .join("");
+}
+function sensitivity() {
+  const r = state.sensitivity;
+  if (!r) {
+    return "";
+  }
+  return `<article class="card review"><span class="eyebrow">SAMPLE CHECK · SOURCE H</span><h2>${titles.cohort}</h2><p>Change in news share during treatment above control, by minimum recommendations per participant in each phase.</p>${bars(r.values, " pp")}<small>${safe(r.sample)} · participants at each threshold</small><p>Stricter cutoffs change who qualifies. This check covers the likely Home source only.</p><a class="link" href="#Queue">Review open questions →</a></article>`;
+}
+function reviews(all = false) {
+  const runs = (state.history || []).filter((j) => j.result);
+  if (!runs.length) {
+    return "";
+  }
+  return runs
+    .slice(0, all ? 30 : 1)
+    .map((j, i) => {
+      const r = j.result,
+        followed =
+          (r.next === "cohort" && state.sensitivity) ||
+          runs.slice(0, i).some((other) => other.topic === r.next),
+        queued = state.tasks.find(
+          (t) => t.id === r.next || t.title === titles[r.next],
+        ),
+        unit = j.topic === "overlap" ? "%" : " pp";
+      return `<article class="card review"><div class="row"><span class="eyebrow">OFFLINE REVIEW · ${runs.length - i}</span><small>${new Date(j.end).toLocaleDateString()}</small></div><h2>${titles[j.topic]}</h2>
+ <p>${safe(r.finding)}</p>
+ ${bars(r.values, unit)}
+ <small>${safe(r.sample)} · h ≈ Home · u ≈ Up Next</small>
+ <details><summary>How to read this</summary><p>${safe(r.caution)}</p><p>${j.topic === "noise" ? "P10, median and P90 show the 10th, 50th and 90th percentiles of individual changes." : j.topic === "overlap" ? "Share of participants whose increase was above the control group’s 90th percentile." : "Mean change from baseline in the viewing group minus the control group’s change."} News recommendations per person, measured across all three phases. pp means percentage points. Source labels are provisional.</p>${ext(repo + "replication/README.md", "Study method")}</details>
+ <div class="next"><strong>${followed ? "Followed up" : "Next"} · ${titles[r.next]}</strong><p>${safe(r.reason)}</p>${followed ? "" : queued ? '<a class="link" href="#Queue">View in queue →</a>' : button("propose:" + r.next, "Add to queue " + icon(Plus, 15), "link")}</div>
+ ${!all && runs.length > 1 ? '<a class="link" href="#Research">All ' + runs.length + " reviews and sample check →</a>" : ""}</article>`;
+    })
+    .join("");
+}
+function usage() {
+  const b = limits(state),
+    runs = (state.history || []).filter(
+      (j) =>
+        Math.floor(j.start / 86_400_000) ===
+        Math.floor(Date.now() / 86_400_000),
+    );
+  const used = runs.reduce((s, j) => s + j.seconds, 0);
+  return `<article class="card review"><h2>Verification limits</h2><p>Today · UTC · completed or interrupted</p><strong>${used} / ${b.seconds} seconds</strong><meter min="0" max="${b.seconds || 1}" value="${used}"></meter><strong>${runs.length} / ${b.runs} reviews</strong><meter min="0" max="${b.runs || 1}" value="${runs.length}"></meter>
+ <p>Last allowance · ${!Number.isInteger(state.remaining) ? "Unavailable" : state.remaining + "% remaining"}<br>Last sync · ${state.sync ? new Date(state.sync).toLocaleString() : "None"}<br>Stop threshold · ${b.reserve}%<br>One review at a time · 120s max<br>Recurring schedule off · Paid fallback off</p>
+ <small>Local batches only. Saved limits can tighten these caps. Saving never starts work.</small></article>
+ <article class="card review"><h2>Run history</h2>${(state.history || []).map((j) => `<p>${titles[j.topic]}<br><small>${new Date(j.end).toLocaleString()} · ${safe(j.status)} · ${j.seconds}s · ${safe(j.model)} · ${safe(j.effort)}</small></p>`).join("") || "<p>No runs yet</p>"}</article>`;
 }
 function studies(full = false) {
   return `<section class="card studies"><div class="row"><h2>Evidence library</h2>${full ? ext(repo + "YT-001-results.md", "Full report") : '<a href="#Research" class="link">View all ' + icon(ArrowRight, 15) + "</a>"}</div>
@@ -335,7 +415,7 @@ function today() {
         (e) =>
           `<p>${safe(e.label)}<small>${new Date(e.now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></p>`,
       )
-      .join("") || "<p>No changes today. The worker is offline.</p>"
+      .join("") || "<p>No changes today.</p>"
   }</article>`;
 }
 function history() {
@@ -343,14 +423,13 @@ function history() {
 }
 function render() {
   chart?.destroy();
-  const tab = nav(),
-    b = state.budget;
+  const tab = nav();
   root.innerHTML = `<header><div class="wrap"><a class="brand" href="#Overview"><i></i>MoreOf <span>Lab</span></a>
  <nav>${tabs.map(([name, shape], i) => `<a href="#${name}" ${tab === i ? 'aria-current="page"' : ""}>${icon(shape, 17)}${name}</a>`).join("")}</nav>
- <div class="account"><a href="#Operations"><b></b>Worker offline</a><a href="/cdn-cgi/access/logout" aria-label="Sign out" title="Sign out">${icon(LogOut)}</a></div></div></header>
+ <div class="account"><a href="#Operations"><b></b>${active() ? "Worker online" : "Worker offline"}</a><a href="/cdn-cgi/access/logout" aria-label="Sign out" title="Sign out">${icon(LogOut)}</a></div></div></header>
  <main class="wrap"><div class="row intro"><div><div class="eyebrow"><i></i> YOUTUBE HOME <span>/</span> YT-001</div><h1>${["Lab overview", "Research", "Research queue", "Operations"][tab]}</h1></div>
  ${tab === 0 ? button("add", icon(Plus) + "Add task", "primary") : tab === 1 ? ext(repo + "YT-001.md", "Study brief") : ""}</div>
- ${tab === 0 ? `<div class="grid"><div>${graph()}${studies()}</div><aside>${queue(true)}${ops()}${today()}</aside></div>` : tab === 1 ? `<div class="grid"><div>${graph()}</div><aside><article class="card"><h2>Can we steer Home?</h2><p>News share rose during the viewing intervention. Most controls also saw some increase. The size of that change matters.</p><p>These are published study data. We have run no live interventions.</p>${button("data", "Compare groups " + icon(ArrowRight), "link")}</article></aside></div>${studies(true)}` : tab === 2 ? `<div class="grid"><div>${queue()}</div><aside>${history()}</aside></div>` : `<div class="grid"><div>${ops()}<article class="card"><h2>Execution limits</h2><p>Schedule disabled · No active runs</p><p>Daily runs · ${b ? b.runs : "Unset"}<br>Subscription reserve · ${b ? b.reserve + "%" : "Unset"}<br>Live allowance · Unavailable<br>Concurrency · 1<br>Paid API fallback · Off</p><p>Limits are stored for the future runner. Saving them does not start work.</p></article></div><aside>${history()}</aside></div>`}
+ ${tab === 0 ? `<div class="grid"><div>${reviews()}${graph()}${studies()}</div><aside>${queue(true)}${ops()}${today()}</aside></div>` : tab === 1 ? `<div class="grid"><div>${sensitivity()}${reviews(true)}${graph()}</div><aside><article class="card"><h2>Can we steer Home?</h2><p>News share rose during the viewing intervention. Most controls also saw some increase. The size of that change matters.</p><p>These are published study data. We have run no live interventions.</p>${button("data", "Compare groups " + icon(ArrowRight), "link")}</article></aside></div>${studies(true)}` : tab === 2 ? `<div class="grid"><div>${queue()}</div><aside>${history()}</aside></div>` : `<div class="grid"><div>${ops()}${usage()}</div><aside>${history()}</aside></div>`}
  <footer><a href="/notices" target="_blank" rel="noreferrer">Software credits</a> <span>Study data · Dec 2026 review</span></footer></main>`;
   for (const el of document.querySelectorAll(".raise")) {
     el.title = el.ariaLabel = "Move to top";
@@ -362,13 +441,13 @@ function render() {
   plot();
 }
 function edit(type) {
-  const b = state.budget || { minutes: 90, runs: 6, reserve: 40 };
+  const b = state.budget || { minutes: 6, runs: 3, reserve: 40 };
   dialog(
     type === "add" ? "Add research task" : "Daily budget",
     `<form data-edit="${type}">${
       type === "add"
         ? '<label>Task<input name="title" required maxlength="120" placeholder="What should we investigate?"></label>'
-        : `<p>Saving limits leaves the worker paused. These limits will apply when execution is connected.</p>${[
+        : `<p>Saving never starts work. During verification, the stricter limits apply. At most 6 minutes and 3 reviews per UTC day, with at least a 40% stop threshold.</p>${[
             ["minutes", "Agent minutes", 1440],
             ["runs", "Maximum runs", 100],
             ["reserve", "Minimum subscription reserve (%)", 100],
@@ -387,6 +466,13 @@ document.addEventListener("click", (e) => {
     return;
   }
   const [type, id] = cmd.split(":");
+  if (["pause", "resume", "stop", "clear"].includes(type)) {
+    void request({ type });
+  }
+  if (type === "propose") {
+    edit("add");
+    modal.querySelector("input").value = titles[id];
+  }
   if (type === "follow") {
     edit("add");
     const input = modal.querySelector("input");
@@ -450,3 +536,27 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 void request();
+
+async function refresh() {
+  if (document.hidden || busy || modal.open || !state) {
+    return;
+  }
+  try {
+    const latest = await (await fetch("/api/state")).json();
+    if (
+      !busy &&
+      !modal.open &&
+      (latest.revision > state.revision || (state.active && !active()))
+    ) {
+      state = latest;
+      render();
+    }
+  } catch {
+    if (state.active && !active()) {
+      render();
+    }
+  }
+}
+setInterval(() => {
+  void refresh();
+}, 10_000);

@@ -1,6 +1,6 @@
 # Private dashboard
 
-A Cloudflare Worker serves the interface and same-origin API. The study aggregates in client.js are curated from YT-001 and do not refresh automatically. D1 stores the task list, proposed budget and latest 50 change descriptions. There is a 100-task limit including completed tasks. A revision check prevents conflicting writes. There is no executor or scheduled work in this release.
+A Cloudflare Worker serves the interface and same-origin API. The study aggregates in client.js are curated from YT-001 and do not refresh automatically. D1 stores the task list, proposed budget and latest 50 change descriptions. There is a 100-task limit including completed tasks. A revision check prevents conflicting writes. A separate authenticated relay records bounded reviews. The Mac initiates all work.
 
 ## Validate in isolation
 
@@ -13,4 +13,6 @@ Use a recent Node.js with npm and Chrome installed. Run `npm ci`, `npm run lint`
 3. Run `node build.js && npx cf deploy --secrets-file "$ACCESS_FILE"`. Confirm the expected D1 binding and verify both / and /api/state redirect signed-out clients to Access. Verify the owner can open Overview and reload Queue.
 4. To roll back, redeploy the previous verified Access-protected commit with the same settings. Keep Access in place. Do not revert to the temporary login implementation. If no verified build is available, disable the Worker route until corrected. Back up private data before schema changes.
 
-Budget values are planning settings. Model selection, live allowance, execution windows, emergency stop and dispatch are upcoming worker integration work. Saving a limit must never implicitly start an agent.
+## Machine relay
+
+Use a separate JSON secrets file containing only MACHINE_KEY. With the dedicated account selected, deploy via `MOREOF_TARGET=machine npx cf deploy --secrets-file "$RELAY_FILE"`. Never use the Access secrets file for this target. Keep MOREOF_TARGET unset for the dashboard. The relay accepts only authenticated POST /run requests and returns job status and lease information. Verify missing and incorrect keys fail, and an unknown allowance blocks a claim. The relay shares the D1 revision guard with owner controls. See [worker instructions](../runner/README.md) before dispatch. Only the owner dashboard uses Access. Its client polls every ten seconds while visible. Research shows the persisted reviews and optional sample sensitivity analysis.

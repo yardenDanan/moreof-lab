@@ -1,9 +1,10 @@
 import { bindings, defineConfig } from "cf/config";
+const machine = process.env.MOREOF_TARGET === "machine";
 export default defineConfig({
   worker: {
-    name: "moreof-lab",
+    name: machine ? "moreof-relay" : "moreof-lab",
     compatibilityDate: "2026-12-21",
-    entrypoint: "./dashboard/worker.js",
+    entrypoint: machine ? "./dashboard/machine.js" : "./dashboard/worker.js",
     previewUrls: false,
     workersDev: true,
     observability: {

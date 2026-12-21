@@ -97,7 +97,7 @@ export default {
     let action;
     try {
       action = await req.json();
-      if (action.revision !== row.revision) {
+      if (action.type !== "stop" && action.revision !== row.revision) {
         return reply("", 409);
       }
       apply(state, action, crypto.randomUUID(), new Date().toISOString());

@@ -156,5 +156,40 @@ await test("Private lab, isolated D1 and responsive controls", async (t) => {
   assert.equal(saved.revision, 5);
   assert.equal(saved.budget.minutes, 35);
   assert.equal(saved.tasks[0].done, false);
+  await p.getByText("Pause new runs").click();
+  await p.getByText("Resume dispatch").click();
+  await p.getByText("Emergency stop").click();
+  await p.getByText("Clear stop and pause").click();
+  await p.getByText("Resume dispatch").waitFor();
+  const fresh = await (await get(token)).json();
+  assert.equal(fresh.mode, "paused");
+  const result = {
+    finding: "An example <b>finding</b>",
+    sample: "Sample",
+    reason: "Compare variation",
+    caution: "Example",
+    next: "overlap",
+    values: {
+      "Control P10": -2.5,
+      "Control median": 0.3,
+      "Control P90": 6.2,
+      "Viewing median": 11.2,
+    },
+  };
+  fresh.history = [{ topic: "noise", end: Date.now(), result }];
+  await db.prepare("UPDATE lab SET state=?").bind(JSON.stringify(fresh)).run();
+  await p.reload();
+  await p.getByRole("link", { name: "Research", exact: true }).click();
+  await p.getByText("An example <b>finding</b>").waitFor();
+  for (const width of [320, 390, 1366]) {
+    await p.setViewportSize({ width, height: 850 });
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
+  await p.getByText("Add to queue").click();
+  assert.match(await p.locator("dialog input").inputValue(), /90th/);
   assert.deepEqual(errors, []);
 });

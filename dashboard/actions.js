@@ -1,4 +1,6 @@
+import { control, expire } from "./dispatch.js";
 export function apply(state, action, id, now) {
+  expire(state, Date.parse(now));
   const { tasks, events } = state;
   const index = tasks.findIndex((t) => t.id === action.id);
   const task = tasks[index];
@@ -52,6 +54,12 @@ export function apply(state, action, id, now) {
         "% reserve";
       break;
     }
+    case "stop":
+    case "pause":
+    case "resume":
+    case "clear":
+      label = control(state, action.type);
+      break;
     default:
       throw Error("Unknown action");
   }
