@@ -1,3 +1,4 @@
+import { preferences } from "./personal.js";
 import { control, expire } from "./dispatch.js";
 export function apply(state, action, id, now) {
   expire(state, Date.parse(now));
@@ -6,6 +7,10 @@ export function apply(state, action, id, now) {
   const task = tasks[index];
   let label;
   switch (action.type) {
+    case "preferences":
+      state.preferences = preferences(action);
+      label = "Updated private topic preferences";
+      break;
     case "add": {
       const title = typeof action.title === "string" && action.title.trim();
       if (!title || title.length > 120 || tasks.length >= 100) {

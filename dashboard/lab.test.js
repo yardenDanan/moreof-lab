@@ -252,5 +252,30 @@ await test("Private lab, isolated D1 and responsive controls", async (t) => {
   }
   await p.getByText("Add to queue").click();
   assert.match(await p.locator("dialog input").inputValue(), /90th/);
+  await p.keyboard.press("Escape");
+  await p.getByRole("link", { name: "Overview", exact: true }).click();
+  await p.getByText("Set topics").click();
+  await p.getByLabel("More of", { exact: true }).fill("Arts\nMusic");
+  await p.getByLabel("Less of", { exact: true }).fill("music");
+  await p.getByText("Save preferences").click();
+  await p.getByText(/Use distinct topics/).waitFor();
+  await p.getByLabel("Less of", { exact: true }).fill("<b>spoilers</b>");
+  await p.getByText("Save preferences").click();
+  await p.getByText("Edit topics").waitFor();
+  await p.reload();
+  await p.getByText("<b>spoilers</b>").waitFor();
+  const current = await (await get(token)).json();
+  assert.deepEqual(current.preferences.more, ["Arts", "Music"]);
+  assert.equal(
+    (
+      await post({
+        type: "preferences",
+        more: ["a"],
+        less: ["A"],
+        revision: current.revision,
+      })
+    ).status,
+    400,
+  );
   assert.deepEqual(errors, []);
 });

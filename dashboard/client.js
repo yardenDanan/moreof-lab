@@ -1,3 +1,4 @@
+import { preferences } from "./personal.js";
 import { insight, proxy, simulation, sources } from "./report.js";
 let scenarioIndex = 2;
 import { limits, titles } from "./dispatch.js";
@@ -439,6 +440,14 @@ function today() {
 function history() {
   return `<section class="card history"><h2>Activity</h2>${state.events.map((e) => `<p>${safe(e.label)}<small>${new Date(e.now).toLocaleString()}</small></p>`).join("") || "<p>Queue and budget changes will appear here.</p>"}</section>`;
 }
+function personal() {
+  const profile = state.preferences;
+  return `<article class="card review"><div class="row"><span class="eyebrow">MY YOUTUBE GOAL</span>${button("profile", profile ? "Edit topics" : "Set topics", "link")}</div>
+ <h2>Automatic Home measurement</h2>
+ ${profile ? ["more", "less"].map((k) => (profile[k].length ? `<p class="interests"><strong>${k === "more" ? "More" : "Less"}</strong> ${profile[k].map((v) => `<span>${safe(v)}</span>`).join(" ")}</p>` : "")).join("") : ""}
+ <div class="next"><strong>Blocked · Home feed access</strong><p>Google’s API does not return personalized Home recommendations. Your preferences stay in MoreOf. No YouTube connection or account changes.</p>${ext("https://developers.google.com/youtube/data/reference/rest/v3/activities/list", "Check API limits")}</div>
+ </article>`;
+}
 function render() {
   chart?.destroy();
   const tab = nav();
@@ -449,7 +458,7 @@ function render() {
  ${tab === 0 ? button("add", icon(Plus) + "Add task", "primary") : tab === 1 ? ext(repo + "YT-001.md", "Study brief") : ""}</div>
  ${
    tab === 0
-     ? `<div class="grid"><div>${insight(state.report)}${reviews()}${graph()}${studies()}</div><aside>${queue(true)}${ops()}${today()}</aside></div>`
+     ? `<div class="grid"><div>${personal()}${insight(state.report)}${reviews()}${graph()}${studies()}</div><aside>${queue(true)}${ops()}${today()}</aside></div>`
      : tab === 1
        ? `<div class="grid"><div>${insight(state.report, true)}${sensitivity()}${reviews(true)}${graph()}</div><aside>${proxy(
            state.report,
@@ -500,6 +509,12 @@ document.addEventListener("click", (e) => {
     return;
   }
   const [type, id] = cmd.split(":");
+  if (type === "profile") {
+    dialog(
+      "My YouTube goal",
+      `<form data-edit="preferences"><p>One topic per line, up to eight per list. Saving only updates your private MoreOf profile.</p>${["more", "less"].map((k) => `<label>${k === "more" ? "More of" : "Less of"}<textarea name="${k}" rows="4" maxlength="647">${safe((state.preferences?.[k] || []).join("\n"))}</textarea></label>`).join("")}<p role="alert"></p><button class="primary">Save preferences</button></form>`,
+    );
+  }
   if (["pause", "resume", "stop", "clear"].includes(type)) {
     void request({ type });
   }
@@ -546,6 +561,20 @@ modal.addEventListener("submit", (e) => {
   e.preventDefault();
   const type = e.target.dataset.edit;
   const data = Object.fromEntries(new FormData(e.target));
+  if (type === "preferences") {
+    try {
+      for (const k of ["more", "less"]) {
+        data[k] = data[k]
+          .split("\n")
+          .flatMap((v) => (v.trim() ? [v.trim()] : []));
+      }
+      preferences(data);
+    } catch {
+      modal.querySelector("[role=alert]").textContent =
+        "Use distinct topics up to 80 characters each. Enter at least one topic.";
+      return;
+    }
+  }
   if (type === "budget") {
     for (const k in data) {
       data[k] = Number(data[k]);

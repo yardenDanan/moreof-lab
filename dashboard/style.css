@@ -870,3 +870,26 @@ meter {
 .review select {
   margin-top: 8px;
 }
+.interests span {
+  display: inline-block;
+  background: #edf5ed;
+  color: #125645;
+  border-radius: 9px;
+  padding: 4px 10px;
+  margin: 3px;
+  font-size: 13px;
+  max-width: 100%;
+}
+.interests + .interests span {
+  background: #fff1e3;
+  color: #86490c;
+}
+dialog textarea {
+  font: inherit;
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+  padding: 12px;
+  margin: 8px 0 16px;
+  border: 1px solid var(--line);
+}

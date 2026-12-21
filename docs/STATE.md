@@ -37,3 +37,9 @@ Earlier local-only dashboard, paid VPS and paid API suggestions were superseded.
 ## Decisions still open
 
 Select a project license before granting reuse rights. Set an actual daily allocation and reserve before unattended runs. Recheck free-tier consumption before increasing polling or scheduling. Define a minimum useful change and duration using baseline uncertainty before testing influence. None blocks the evidence review.
+
+## Current priority · automatic account access
+
+The owner requires a one-time connection with automatic operation. Manual samples and screenshot workflows do not meet this requirement. The private Overview holds editable preference lists, independently of YouTube. The manual counter prototype was removed. Do not place preferences in public code, logs or model prompts. No live account access or experiment was initiated.
+
+The next milestone is a supported, automatic, read-only source for ordered native Home recommendations. See the [access decision](../research/access.md). Treat this as a feasibility blocker before authorizing any intervention. Further offline research cannot establish the connection.
