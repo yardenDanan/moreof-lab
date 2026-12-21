@@ -19,7 +19,8 @@
     "@fontsource-variable/manrope": "^5.3.2",
     "chart.js": "^4.6.3",
     "jose": "^6.3.1",
-    "lucide": "^1.94.0"
+    "lucide": "^1.94.0",
+    "oauth4webapi": "3.8.9"
   },
   "scripts": {
     "build": "node build.js && vite build",

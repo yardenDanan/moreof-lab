@@ -1,3 +1,4 @@
+import { youtube } from "./youtube.js";
 import notices from "../dist/notices.txt?raw";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { apply } from "./actions.js";
@@ -69,6 +70,9 @@ export default {
         Number(req.headers.get("Content-Length") ?? Infinity) > 2048)
     ) {
       return reply("", 403);
+    }
+    if (pathname.startsWith("/api/youtube/")) {
+      return youtube(req, env);
     }
     if (pathname === "/notices" && !post) {
       return reply(notices, 200, {

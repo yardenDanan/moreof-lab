@@ -16,3 +16,11 @@
 2. With a consenting adult test profile, demonstrate two separate normal Home visits following one authorization. No manual data entry, synthetic activity or injected viewing. Stop on missing permission, login challenge, stale identity, uncertain surface or unexpected playback.
 3. Separate recommended video cards, paid placements, Shorts and other shelves. Confirm ordering and coverage on the intended device. Missing measurements must remain unknown. Store minimal aggregates privately and verify revocation prevents future access.
 4. Only consider steering after repeatable measurement. Assess each proposed action separately for permission, measurable benefit and stopping rules. Never infer a right to automate feedback from read-only permission.
+
+## Implementation checkpoint
+
+The dashboard supports a separate read-only account view and a synthetic rehearsal. See [connector setup](../dashboard/README.md#read-only-google-connector). Neither is evidence of access to Home. The current automatic account-interest scorer is restricted to artificial title examples and user-defined topic names. No processing of live API results for topic scoring.
+
+The experiment planner fixes two desired directions, 2–14 visits per phase and ten eligible positions per visit. The synthetic replay deliberately varies the mix. It excludes ads, mixes, Shorts and invisible cards, sorts by position and preserves repeat exposures. Duplicate sessions, ambiguous placement, incomplete windows, other surfaces and non-synthetic input fail closed. A missing or conflicting title is unknown. The displayed lower bound assigns ambiguous baseline cards to the topic, and the upper bound does the same for the later phase. These are descriptive uncertainty bounds, not confidence intervals. Keyword matching is a plumbing check only.
+
+The separate local browser fixture checks fully visible geometric bounds in a single viewport on a test document. No YouTube selectors, network requests or real account controls are used. It does not establish real-world coverage, scrolling behavior, occlusion, attention or permission. Emergency stop prevents new rehearsals. The synchronous synthetic computation does not use research agent time.

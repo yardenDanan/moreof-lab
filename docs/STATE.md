@@ -43,3 +43,9 @@ Select a project license before granting reuse rights. Set an actual daily alloc
 The owner requires a one-time connection with automatic operation. Manual samples and screenshot workflows do not meet this requirement. The private Overview holds editable preference lists, independently of YouTube. The manual counter prototype was removed. Do not place preferences in public code, logs or model prompts. No live account access or experiment was initiated.
 
 The next milestone is a supported, automatic, read-only source for ordered native Home recommendations. See the [access decision](../research/access.md). Treat this as a feasibility blocker before authorizing any intervention. Further offline research cannot establish the connection.
+
+### Integration checkpoint
+
+The protected dashboard now exposes experiment planning, a synthetic adapter, before/after comparisons and a read-only Google OAuth connector. Synthetic results persisted through a production reload. Local tests cover denial, invalid state, mock grant, refresh, limited metadata reads, disconnect, offline DOM visibility, duplicate exposures, stop and responsive controls. The owner Worker disables observability to limit OAuth callback logging. The relay was unchanged.
+
+The live Google client is unconfigured. Next choose a dedicated Google project or the owner's existing MoreOf project, configure the web client and complete explicit Google consent on the owner dashboard. Check [deployment instructions](../dashboard/README.md#read-only-google-connector). Do not infer Home access from successful account reads. Live recommendation observation, API-based interest scoring and interventions remain blocked. Previous private Worker secrets files without the new connector settings must not be reused.

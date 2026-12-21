@@ -1,3 +1,4 @@
+import { plan, replay } from "./experiment.js";
 import { preferences } from "./personal.js";
 import { control, expire } from "./dispatch.js";
 export function apply(state, action, id, now) {
@@ -7,7 +8,25 @@ export function apply(state, action, id, now) {
   const task = tasks[index];
   let label;
   switch (action.type) {
+    case "design":
+      state.design = plan(
+        state.preferences,
+        action.more,
+        action.less,
+        action.visits,
+      );
+      label = "Saved synthetic comparison plan";
+      break;
+    case "rehearse":
+      if (!state.design || state.mode === "stopped") {
+        throw Error("Blocked");
+      }
+      state.design.result = replay(state.design);
+      state.design.completed = now;
+      label = "Ran synthetic comparison · no account activity";
+      break;
     case "preferences":
+      delete state.design;
       state.preferences = preferences(action);
       label = "Updated private topic preferences";
       break;

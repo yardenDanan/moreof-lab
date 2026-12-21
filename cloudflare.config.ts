@@ -8,8 +8,8 @@ export default defineConfig({
     previewUrls: false,
     workersDev: true,
     observability: {
-      enabled: true,
-      traces: { enabled: true, headSamplingRate: 0.05 },
+      enabled: machine,
+      traces: { enabled: machine, headSamplingRate: 0.05 },
     },
     env: { DB: bindings.d1({ name: "moreof-lab" }) },
   },

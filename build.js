@@ -22,6 +22,7 @@ for (const path of [
   "@kurkle/color/LICENSE",
   "lucide/LICENSE",
   "jose/LICENSE.md",
+  "oauth4webapi/LICENSE.md",
   "@fontsource-variable/manrope/LICENSE",
   "@fontsource-variable/inter/LICENSE",
 ]) {

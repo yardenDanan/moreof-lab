@@ -277,5 +277,27 @@ await test("Private lab, isolated D1 and responsive controls", async (t) => {
     ).status,
     400,
   );
+  await p.getByText("View setup details").click();
+  await p.getByText(origin + "/api/youtube/callback").waitFor();
+  await p.keyboard.press("Escape");
+  await p.getByText("Plan rehearsal").click();
+  await p.locator("dialog select[name=more]").selectOption("1");
+  await p.getByText("Save plan").click();
+  await p.getByText("Run synthetic test").click();
+  await p.getByText(/Scripted example only/).waitFor();
+  await p.reload();
+  await p.getByText(/Scripted example only/).waitFor();
+  await p.setViewportSize({ width: 320, height: 850 });
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  assert.equal(
+    (await (await get(token)).json()).design.result[0].name,
+    "Music",
+  );
+  assert.equal(
+    (await mf.dispatchFetch(origin + "/api/youtube/status")).status,
+    403,
+  );
   assert.deepEqual(errors, []);
 });

@@ -1,3 +1,4 @@
+import { capabilities } from "./experiment.js";
 import { preferences } from "./personal.js";
 import { insight, proxy, simulation, sources } from "./report.js";
 let scenarioIndex = 2;
@@ -440,12 +441,125 @@ function today() {
 function history() {
   return `<section class="card history"><h2>Activity</h2>${state.events.map((e) => `<p>${safe(e.label)}<small>${new Date(e.now).toLocaleString()}</small></p>`).join("") || "<p>Queue and budget changes will appear here.</p>"}</section>`;
 }
+let connection;
+async function checkConnection() {
+  try {
+    const r = await fetch("/api/youtube/status");
+    if (r.ok) {
+      connection = await r.json();
+    }
+  } catch {
+    connection = undefined;
+  }
+  if (state && !modal.open) {
+    render();
+  }
+}
+async function googleAction(op) {
+  const r = await fetch("/api/youtube/" + op, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
+  if (!r.ok) {
+    throw Error("Account request failed");
+  }
+  return r.json();
+}
+async function accountAction(op) {
+  try {
+    if (op === "start") {
+      const url = new URL((await googleAction(op)).url);
+      if (url.origin !== "https://accounts.google.com") {
+        throw Error("Unexpected destination");
+      }
+      location.assign(url.href);
+    } else if (op === "account") {
+      const data = await googleAction(op);
+      const groups = [
+        ["channels", "Signed-in channel"],
+        ["subscriptions", "Subscriptions"],
+        ["likes", "Liked videos"],
+      ];
+      dialog(
+        "YouTube account",
+        `<p>Live YouTube data · first page only. No items saved.</p>${groups.map(([key, name]) => `<h3>${name}</h3>${data[key].map((row) => `<p>${ext("https://www.youtube.com/" + (key === "likes" ? "watch?v=" : "channel/") + encodeURIComponent(row.id), safe(row.title))}</p>`).join("") || "<p>No results</p>"}`).join("")}`,
+      );
+    } else if (op === "disconnect") {
+      const { revoked } = await googleAction(op);
+      modal.close();
+      await checkConnection();
+      dialog(
+        "Connection removed",
+        revoked
+          ? "<p>Google confirmed revocation.</p>"
+          : `<p>Google revocation was not confirmed. Check ${ext("https://myaccount.google.com/connections", "Google connections")}.</p>`,
+      );
+    }
+  } catch {
+    dialog(
+      "Connection unavailable",
+      "<p>Check the Google grant and try again. If it expired, disconnect and reconnect.</p>",
+    );
+  }
+}
+function connector() {
+  const d = state.design;
+  return `<article class="card review"><span class="eyebrow">YOUTUBE · READ ONLY</span><h2>${!connection ? "Checking connection" : !connection.configured ? "Google setup needed" : connection.linked ? "Google grant saved" : "Ready for consent"}</h2>
+ ${!connection ? "" : !connection.configured ? `<p>Requires a Google web client with the YouTube Data API enabled.</p>${button("setup", "View setup details", "link")}` : connection.linked ? `<p>Channel, subscriptions and liked videos only.</p>${button("google:account", "View account", "primary")} ${button("unlink", "Disconnect", "link")}` : button("consent", "Connect Google", "primary")}
+ <details><summary>Access and limits</summary>${Object.entries(capabilities)
+   .map(([key, value]) => `<p><strong>${key}</strong> · ${value}</p>`)
+   .join(
+     "",
+   )}<p>Only MoreOf’s offline examples use topic analysis. YouTube account data stays separate.</p></details>
+ </article>
+ <article class="card review"><span class="eyebrow">OFFLINE · SYNTHETIC ONLY</span><h2>Experiment rehearsal</h2>
+ ${d ? `<p>${safe(d.more)} ↑ · ${safe(d.less)} ↓<br>${d.visits} visits per phase · ${d.slots} cards per visit</p>` : "<p>Test a comparison with invented recommendations before any account experiment.</p>"}
+ ${d?.result ? `<p>Scripted example only. These changes were built into the fixture.</p>${d.result.map((r) => `<p><strong>${safe(r.name)}</strong> · ${r.delta > 0 ? "+" : ""}${r.delta.toFixed(1)} pp</p>${["before", "after"].map((k) => `<div class="phasebar"><span>${k === "before" ? "Before" : "After"}</span><div><i style="width:${Number(r[k])}%"></i></div>${r[k].toFixed(1)}%</div>`).join("")}<small>Including unclear cards · ${r.low.toFixed(1)} to ${r.high.toFixed(1)} pp</small>`).join("")}` : ""}
+ ${state.preferences?.more.length && state.preferences?.less.length ? button("designOpen", d ? "Edit plan" : "Plan rehearsal", "link") : button("profile", "Choose two topics", "link")}
+ ${d ? (state.mode === "stopped" ? "<p>Emergency stop active</p>" : button("rehearse", "Run synthetic test", "primary")) : ""}
+ </article>`;
+}
+function integrationClick(type, id) {
+  if (type === "setup") {
+    dialog(
+      "Google web client",
+      `<p>Enable YouTube Data API v3 in a dedicated project. Configure a web OAuth client for your test user.</p><p>Authorized redirect URI</p><code style="overflow-wrap:anywhere">${safe(location.origin)}/api/youtube/callback</code><p>Credentials belong in Worker secrets only. Never paste secrets in chat.</p>${ext("https://console.cloud.google.com/auth/clients", "Google Auth Platform")}`,
+    );
+  }
+  if (type === "consent") {
+    dialog(
+      "Connect Google",
+      `<p>MoreOf will request read-only YouTube access. It uses this to show your channel and up to 25 subscriptions and liked videos on demand. No automatic actions or feed monitoring.</p><p>The refresh token is encrypted in private storage. Disconnect to remove the grant. ${ext("https://policies.google.com/privacy", "Google Privacy Policy")} · ${ext("https://www.youtube.com/t/terms", "YouTube Terms")}</p>${button("google:start", "Continue to Google", "primary")}`,
+    );
+  }
+  if (type === "google") {
+    void accountAction(id);
+  }
+  if (type === "unlink") {
+    dialog(
+      "Disconnect Google?",
+      `<p>Remove MoreOf’s stored grant and ask Google to revoke it.</p>${button("google:disconnect", "Disconnect now", "primary")}`,
+    );
+  }
+  if (type === "designOpen") {
+    const d = state.design;
+    dialog(
+      "Plan a rehearsal",
+      `<form data-edit="design"><p>Illustrative data only. Saving replaces the previous rehearsal.</p>${["more", "less"].map((k) => `<label>${k === "more" ? "Increase" : "Decrease"}<select name="${k}">${state.preferences[k].map((topic, i) => `<option value="${i}" ${d?.[k] === topic ? "selected" : ""}>${safe(topic)}</option>`).join("")}</select></label>`).join("")}<label>Visits per phase<input type="number" required min="2" max="14" name="visits" value="${d?.visits || 7}"></label><p role="alert"></p><button class="primary">Save plan</button></form>`,
+    );
+  }
+  if (type === "rehearse") {
+    void request({ type });
+  }
+}
+
 function personal() {
   const profile = state.preferences;
   return `<article class="card review"><div class="row"><span class="eyebrow">MY YOUTUBE GOAL</span>${button("profile", profile ? "Edit topics" : "Set topics", "link")}</div>
  <h2>Automatic Home measurement</h2>
  ${profile ? ["more", "less"].map((k) => (profile[k].length ? `<p class="interests"><strong>${k === "more" ? "More" : "Less"}</strong> ${profile[k].map((v) => `<span>${safe(v)}</span>`).join(" ")}</p>` : "")).join("") : ""}
- <div class="next"><strong>Blocked · Home feed access</strong><p>Google’s API does not return personalized Home recommendations. Your preferences stay in MoreOf. No YouTube connection or account changes.</p>${ext("https://developers.google.com/youtube/data/reference/rest/v3/activities/list", "Check API limits")}</div>
+ <div class="next"><strong>Blocked · Home feed access</strong><p>Google’s API does not return personalized Home recommendations. Account reads cannot measure this feed. Live interventions are off.</p>${ext("https://developers.google.com/youtube/data/reference/rest/v3/activities/list", "Check API limits")}</div>
  </article>`;
 }
 function render() {
@@ -458,7 +572,7 @@ function render() {
  ${tab === 0 ? button("add", icon(Plus) + "Add task", "primary") : tab === 1 ? ext(repo + "YT-001.md", "Study brief") : ""}</div>
  ${
    tab === 0
-     ? `<div class="grid"><div>${personal()}${insight(state.report)}${reviews()}${graph()}${studies()}</div><aside>${queue(true)}${ops()}${today()}</aside></div>`
+     ? `<div class="grid"><div>${personal()}${insight(state.report)}${reviews()}${graph()}${studies()}</div><aside>${connector()}${queue(true)}${ops()}${today()}</aside></div>`
      : tab === 1
        ? `<div class="grid"><div>${insight(state.report, true)}${sensitivity()}${reviews(true)}${graph()}</div><aside>${proxy(
            state.report,
@@ -509,10 +623,11 @@ document.addEventListener("click", (e) => {
     return;
   }
   const [type, id] = cmd.split(":");
+  integrationClick(type, id);
   if (type === "profile") {
     dialog(
       "My YouTube goal",
-      `<form data-edit="preferences"><p>One topic per line, up to eight per list. Saving only updates your private MoreOf profile.</p>${["more", "less"].map((k) => `<label>${k === "more" ? "More of" : "Less of"}<textarea name="${k}" rows="4" maxlength="647">${safe((state.preferences?.[k] || []).join("\n"))}</textarea></label>`).join("")}<p role="alert"></p><button class="primary">Save preferences</button></form>`,
+      `<form data-edit="preferences"><p>One topic per line, up to eight per list. Saving updates the private profile and clears any rehearsal.</p>${["more", "less"].map((k) => `<label>${k === "more" ? "More of" : "Less of"}<textarea name="${k}" rows="4" maxlength="647">${safe((state.preferences?.[k] || []).join("\n"))}</textarea></label>`).join("")}<p role="alert"></p><button class="primary">Save preferences</button></form>`,
     );
   }
   if (["pause", "resume", "stop", "clear"].includes(type)) {
@@ -575,7 +690,7 @@ modal.addEventListener("submit", (e) => {
       return;
     }
   }
-  if (type === "budget") {
+  if (type === "budget" || type === "design") {
     for (const k in data) {
       data[k] = Number(data[k]);
     }
@@ -637,3 +752,19 @@ async function refresh() {
 setInterval(() => {
   void refresh();
 }, 10_000);
+
+void checkConnection();
+const oauthResult = new URL(location.href).searchParams.get("youtube");
+if (oauthResult) {
+  window.history.replaceState(null, "", "/#Overview");
+  notify(
+    oauthResult === "connected"
+      ? "Google grant saved"
+      : "Google connection was not completed",
+  );
+}
+modal.addEventListener("close", () => {
+  if (!modal.open) {
+    modal.replaceChildren();
+  }
+});

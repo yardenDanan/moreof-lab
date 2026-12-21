@@ -893,3 +893,41 @@ dialog textarea {
   margin: 8px 0 16px;
   border: 1px solid var(--line);
 }
+dialog form select {
+  display: block;
+  width: 100%;
+  margin: 6px 0 14px;
+  appearance: auto;
+}
+.review .link + .primary,
+.review .primary + .link {
+  margin: 10px 6px;
+}
+.phasebar {
+  display: grid;
+  grid-template-columns: 47px 1fr 48px;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  margin: 7px 0;
+  text-align: right;
+}
+.phasebar span {
+  text-align: left;
+}
+.phasebar div {
+  border-radius: 5px;
+  background: #edf3ef;
+}
+.phasebar i {
+  display: block;
+  height: 10px;
+  background: #849794;
+  border-radius: 5px;
+}
+.phasebar + .phasebar i {
+  background: #08765e;
+}
+.phasebar + small {
+  margin-bottom: 14px;
+}
