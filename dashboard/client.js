@@ -1,3 +1,5 @@
+import { insight, proxy, simulation, sources } from "./report.js";
+let scenarioIndex = 2;
 import { limits, titles } from "./dispatch.js";
 import {
   Chart,
@@ -87,6 +89,22 @@ const evidence = [
     "22,722 donors",
     "Channel suppression prevented about 43% of unwanted recommendations versus control. “Not interested” prevented about 11%. The study measured similarity to rejected videos. It did not measure which topics replaced them.",
     "https://www.mozillafoundation.org/documents/264/Mozilla-Report-YouTube-User-Controls.pdf#page=23",
+  ],
+  [
+    "E05",
+    "Recommendation surfaces adapt at different speeds",
+    "Hosseinmardi et al. · 2024",
+    "Bot study",
+    "When simulated viewers changed to moderate content, the sidebar shifted faster than Home. This is evidence about partisan history under a particular protocol. It cannot set a general time limit for changing a personal feed.",
+    "https://doi.org/10.1073/pnas.2313377121",
+  ],
+  [
+    "E06",
+    "Feed composition and personal outcomes differ",
+    "Liu et al. · 2025",
+    "4 experiments",
+    "Four experiments in a YouTube-like interface found limited short-term effects on political attitudes. Measure what people see, what they watch and how they feel about it separately.",
+    "https://doi.org/10.1073/pnas.2318127122",
   ],
 ];
 const surfaces = [
@@ -393,7 +411,7 @@ function usage() {
 function studies(full = false) {
   return `<section class="card studies"><div class="row"><h2>Evidence library</h2>${full ? ext(repo + "YT-001-results.md", "Full report") : '<a href="#Research" class="link">View all ' + icon(ArrowRight, 15) + "</a>"}</div>
  ${evidence
-   .slice(0, full ? 4 : 3)
+   .slice(0, full ? evidence.length : 3)
    .map(([code, name, source, unit], i) =>
      button(
        "evidence:" + i,
@@ -429,7 +447,23 @@ function render() {
  <div class="account"><a href="#Operations"><b></b>${active() ? "Worker online" : "Worker offline"}</a><a href="/cdn-cgi/access/logout" aria-label="Sign out" title="Sign out">${icon(LogOut)}</a></div></div></header>
  <main class="wrap"><div class="row intro"><div><div class="eyebrow"><i></i> YOUTUBE HOME <span>/</span> YT-001</div><h1>${["Lab overview", "Research", "Research queue", "Operations"][tab]}</h1></div>
  ${tab === 0 ? button("add", icon(Plus) + "Add task", "primary") : tab === 1 ? ext(repo + "YT-001.md", "Study brief") : ""}</div>
- ${tab === 0 ? `<div class="grid"><div>${reviews()}${graph()}${studies()}</div><aside>${queue(true)}${ops()}${today()}</aside></div>` : tab === 1 ? `<div class="grid"><div>${sensitivity()}${reviews(true)}${graph()}</div><aside><article class="card"><h2>Can we steer Home?</h2><p>News share rose during the viewing intervention. Most controls also saw some increase. The size of that change matters.</p><p>These are published study data. We have run no live interventions.</p>${button("data", "Compare groups " + icon(ArrowRight), "link")}</article></aside></div>${studies(true)}` : tab === 2 ? `<div class="grid"><div>${queue()}</div><aside>${history()}</aside></div>` : `<div class="grid"><div>${ops()}${usage()}</div><aside>${history()}</aside></div>`}
+ ${
+   tab === 0
+     ? `<div class="grid"><div>${insight(state.report)}${reviews()}${graph()}${studies()}</div><aside>${queue(true)}${ops()}${today()}</aside></div>`
+     : tab === 1
+       ? `<div class="grid"><div>${insight(state.report, true)}${sensitivity()}${reviews(true)}${graph()}</div><aside>${proxy(
+           state.report,
+           state.tasks.some(
+             (t) =>
+               t.id === "independent-labels" ||
+               t.title ===
+                 "Audit topic labels on an independent sample with two reviewers",
+           ),
+         )}<div id="sim">${simulation(state.report, scenarioIndex)}</div>${sources(state.report)}<article class="card"><h2>Can we steer Home?</h2><p>News share rose during the viewing intervention. Most controls also saw some increase. The size of that change matters.</p><p>These are published study data. We have run no live interventions.</p>${button("data", "Compare groups " + icon(ArrowRight), "link")}</article></aside></div>${studies(true)}`
+       : tab === 2
+         ? `<div class="grid"><div>${queue()}</div><aside>${history()}</aside></div>`
+         : `<div class="grid"><div>${ops()}${usage()}</div><aside>${history()}</aside></div>`
+ }
  <footer><a href="/notices" target="_blank" rel="noreferrer">Software credits</a> <span>Study data · Dec 2026 review</span></footer></main>`;
   for (const el of document.querySelectorAll(".raise")) {
     el.title = el.ariaLabel = "Move to top";
@@ -468,6 +502,11 @@ document.addEventListener("click", (e) => {
   const [type, id] = cmd.split(":");
   if (["pause", "resume", "stop", "clear"].includes(type)) {
     void request({ type });
+  }
+  if (type === "benchmark") {
+    edit("add");
+    modal.querySelector("input").value =
+      "Audit topic labels on an independent sample with two reviewers";
   }
   if (type === "propose") {
     edit("add");
@@ -518,6 +557,15 @@ modal.addEventListener("submit", (e) => {
   void request({ type, ...data });
 });
 root.addEventListener("change", (e) => {
+  if (e.target.classList.contains("scenario")) {
+    scenarioIndex = Number(e.target.value);
+    document.querySelector("#sim").innerHTML = simulation(
+      state.report,
+      scenarioIndex,
+    );
+    document.querySelector(".scenario").focus({ preventScroll: true });
+    return;
+  }
   if (e.target.tagName === "SELECT") {
     surface = Number(e.target.value);
     render();

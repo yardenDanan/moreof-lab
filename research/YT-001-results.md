@@ -52,3 +52,11 @@ After subtracting the control group's change, the intervention group's share ros
 A naive before/after test would mark 55.5% of h controls as improving, compared with 89.2% in the intervention group. This makes “share increased” a poor individual success criterion. Estimate the size of ordinary changes before setting a threshold.
 
 Only about a third of assigned participants had complete h observations. Selection after assignment, uneven observation counts, unrestricted behavior and one topic limit interpretation. The intervals reflect sampling variability within the selected sample. They cannot correct selection bias. We cannot infer how long the change would last beyond one week or whether an individual could reliably reach a chosen target.
+
+### E05 · Adaptation depends on where we look
+
+[Hosseinmardi et al., PNAS, 2024](https://doi.org/10.1073/pnas.2313377121) compared simulated viewing paths. In the switch to moderate content, sidebar recommendations adjusted sooner than the homepage. The [authors' summary](https://arxiv.org/abs/2308.10398) places the sidebar response around 30 videos. This result concerns a partisan preference under a specific protocol. It cannot establish the dose needed for an unrelated topic. Confidence is moderate for treating surfaces separately and low for predicting a personal timeline. Use it to justify separate timing contrasts.
+
+### E06 · What a feed change establishes
+
+[Liu et al., PNAS, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11874454/) tested political recommendations in a research interface across four experiments. They found little short-term attitude change. This does not test steering on a participant's native account. Confidence is moderate for keeping exposure, viewing and subjective outcomes separate. MoreOf should ask whether a closer mix helps the user, even if it succeeds technically.

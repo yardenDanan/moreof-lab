@@ -176,11 +176,72 @@ await test("Private lab, isolated D1 and responsive controls", async (t) => {
       "Viewing median": 11.2,
     },
   };
+  const curves = Object.fromEntries(
+    ["Fixed", "Feedback", "None"].map((k) => [
+      k,
+      {
+        path: Array.from({ length: 29 }, (_, i) => 10 + i),
+        error: 10,
+        units: 0,
+      },
+    ]),
+  );
+  fresh.report = {
+    created: "2026-01-01",
+    timing: {
+      surface: "h",
+      status: "supported",
+      sizes: [55, 50],
+      earlier: "first week",
+      later: "second week",
+      estimate: 4,
+      discovery: 5,
+      interval: [1, 7],
+      excluded: 3,
+      rows: 1000,
+      candidates: 6,
+      checks: { 1: { sizes: [55, 50], estimate: 5 } },
+    },
+    proxy: {
+      n: 30,
+      channels: 6,
+      topics: ["Science", "Computing", "Food"],
+      models: {
+        word: { accuracy: 63 },
+        char_wb: {
+          accuracy: 75,
+          matrix: [
+            [2, 1, 0],
+            [0, 1, 0],
+            [1, 0, 1],
+          ],
+          coverage: 75,
+          accepted: 80,
+        },
+      },
+    },
+    papers: [{ title: "<script>untrusted</script>", doi: "10.1111/test" }],
+    simulation: Object.fromEntries(
+      ["No response", "Fast decay", "Persistent", "Biased labels"].map((k) => [
+        k,
+        curves,
+      ]),
+    ),
+  };
   fresh.history = [{ topic: "noise", end: Date.now(), result }];
   await db.prepare("UPDATE lab SET state=?").bind(JSON.stringify(fresh)).run();
   await p.reload();
   await p.getByRole("link", { name: "Research", exact: true }).click();
   await p.getByText("An example <b>finding</b>").waitFor();
+  await p.getByText("Selection and uncertainty").click();
+  await p.getByText("Where the classifier struggles").click();
+  await p.getByText("<script>untrusted</script>", { exact: false }).waitFor();
+  await p.getByLabel("Simulation scenario").selectOption("1");
+  assert.equal(await p.getByLabel("Simulation scenario").inputValue(), "1");
+  assert.equal(await p.locator(".curve polyline").count(), 3);
+  await p.getByText("Plan a label audit", { exact: false }).click();
+  assert.match(await p.locator("dialog input").inputValue(), /two reviewers/);
+  await p.keyboard.press("Escape");
   for (const width of [320, 390, 1366]) {
     await p.setViewportSize({ width, height: 850 });
     assert(

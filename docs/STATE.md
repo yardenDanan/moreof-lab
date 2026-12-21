@@ -2,6 +2,11 @@
 
 ## Resume here
 
+A [follow-up batch](../research/lab/README.md) now selects a timing contrast in one participant split, checks it in the other and conditionally runs sensitivity analyses. The protected dashboard displays a private snapshot, title proxy benchmark, synthetic simulations and literature candidates. Verified the production report after reload and switched scenarios in Chrome. Added E05 and E06. A local sleeping test process was cancelled on both simulated stop and relay disconnect. Real Mac sleep and remote production cancellation remain untested.
+
+Next validate source mapping and obtain independent content-level labels. The OSF data directory had no explicit codebook. Two randomized private review packets exist but have no annotations. A channel proxy cannot substitute for these. No new Codex jobs or recurring runs were enabled. Report generation is deterministic given pinned inputs, cached literature results and seeds. Import to private D1 still needs a reviewed owner operation.
+
+
 The [evidence review](../research/YT-001-results.md) and [participant-level checks](../research/replication/README.md) cover control variation, threshold sensitivity and one follow-up week. No live YouTube activity. Next look for an authoritative h/u codebook, then verify reuse rights for independent classification labels and test the [baseline rehearsal](../research/baseline.md). Do not generalize across topics or to one personal account.
 
 The [private dashboard](../dashboard/README.md) and separate machine relay are deployed. Cloudflare Access and exact owner JWT checks protect the dashboard. Verified anonymous redirect, invalid machine key rejection, unknown allowance refusal and saved reviews after reload. The relay requires its own credential. Default Python HTTP requests failed upstream, so the client identifies itself as MoreOf Lab. Deployment and account details stay outside Git.

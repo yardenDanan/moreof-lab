@@ -787,3 +787,86 @@ meter {
   height: 18px;
   margin: 6px 0 16px;
 }
+.interval,
+.match {
+  position: relative;
+  background: #edf3ef;
+  height: 10px;
+  border-radius: 6px;
+  margin: 16px 0 18px;
+}
+.interval i,
+.match i {
+  display: block;
+  height: 100%;
+  background: #21886d;
+  border-radius: 6px;
+}
+.interval > * {
+  position: absolute;
+}
+.interval b {
+  height: 24px;
+  top: -7px;
+  border-left: 1px solid #587168;
+}
+.interval em,
+.interval u {
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  background: #104436;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+}
+.interval u {
+  background: white;
+  border: 2px solid #355b52;
+  border-radius: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.scenario {
+  border-radius: 8px;
+  padding: 9px;
+  background: #f3f6f4;
+  max-width: 100%;
+}
+.curve {
+  width: 100%;
+  font-size: 12px;
+  fill: #50625c;
+  display: block;
+  margin-top: 14px;
+}
+#sim:not(:empty) {
+  margin: 18px 0;
+}
+.review .matrix {
+  font-size: 11px;
+  table-layout: fixed;
+}
+.review .matrix :is(td, th) {
+  padding: 7px 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.review table {
+  width: 100%;
+}
+.review table th {
+  white-space: normal;
+}
+.scenario {
+  appearance: auto;
+}
+.review .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.review .row small {
+  margin: 0;
+}
+.review select {
+  margin-top: 8px;
+}
